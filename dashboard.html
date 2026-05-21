@@ -1,0 +1,1171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penetro — Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <!-- Chart.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+    <style>
+
+        /* ── Reset / Base ── */
+        body {
+            margin: 0;
+            min-height: 100vh;
+            background: #0f172a;
+            font-family: 'Poppins', sans-serif;
+            color: white;
+            display: block;
+            align-items: unset;
+            justify-content: unset;
+        }
+
+        /* ── Sticky Header ── */
+        .header {
+            position: sticky;
+            top: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 14px;
+            padding: 20px 24px 16px;
+            background: rgba(15, 23, 42, 0.95);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid rgba(255,255,255,0.08);
+            z-index: 1000;
+        }
+
+        .logo {
+            display: block;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 42px;
+            letter-spacing: 6px;
+            color: white;
+            text-decoration: none;
+            line-height: 1;
+            text-shadow:
+                0 0 30px rgba(56, 189, 248, 0.4),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            transition: text-shadow 0.25s, opacity 0.25s;
+        }
+
+        .logo:hover {
+            text-shadow:
+                0 0 50px rgba(56, 189, 248, 0.7),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            opacity: 0.9;
+        }
+
+        .logo-sub {
+            font-size: 10px;
+            letter-spacing: 3px;
+            color: #38bdf8;
+            text-transform: uppercase;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            margin: 2px 0 0;
+        }
+
+        .nav-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .nav-btn {
+            padding: 10px 28px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, color 0.2s;
+        }
+
+        .nav-btn.active   { background: #38bdf8; color: #0f172a; }
+        .nav-btn.inactive { background: transparent; color: white; border: 1px solid rgba(255,255,255,0.3); }
+        .nav-btn.inactive:hover { background: rgba(255,255,255,0.08); }
+
+        /* ── Pages ── */
+        .page      { display: none; padding: 40px 24px; max-width: 700px; margin: 0 auto; }
+        .page.show { display: block; }
+
+        /* ══════════════════════════════════════
+           MEASURE PAGE
+        ══════════════════════════════════════ */
+
+        .measure-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .card {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 16px;
+            padding: 20px 22px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .card-icon {
+            flex-shrink: 0;
+            width: 44px;
+            height: 44px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+        }
+
+        .card-label {
+            font-size: 11px;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: #64748b;
+            margin-bottom: 4px;
+        }
+
+        .card-value {
+            font-size: 15px;
+            font-weight: 600;
+            color: white;
+        }
+
+        .connection-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+        }
+
+        .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .dot.connected    { background: #4ade80; box-shadow: 0 0 6px #4ade80; }
+        .dot.disconnected { background: #64748b; }
+
+        .card.full-width {
+            grid-column: 1 / -1;
+            justify-content: flex-start;
+        }
+
+        .state-badge {
+            padding: 4px 14px;
+            border-radius: 20px;
+            font-size: 13px;
+            font-weight: 600;
+            letter-spacing: 0.03em;
+        }
+
+        .state-stationary           { background: rgba(56,189,248,0.15); color: #38bdf8; }
+        .state-moving-down          { background: rgba(250,204,21,0.15);  color: #facc15; }
+        .state-stationary-measuring { background: rgba(74,222,128,0.15);  color: #4ade80; }
+        .state-moving-up            { background: rgba(250,204,21,0.15);  color: #facc15; }
+
+        /* ── Connect button ── */
+        .connect-wrap {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+
+        .ble-btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            background: #38bdf8;
+            color: #0f172a;
+            transition: background 0.2s;
+        }
+
+        .ble-btn:hover    { background: #0ea5e9; }
+        .ble-btn:disabled { background: #1e3a5f; color: #38bdf8; cursor: default; }
+
+        /* ── MOVE button ── */
+        .move-btn-wrap {
+            display: flex;
+            justify-content: center;
+            margin-top: 8px;
+        }
+
+        .move-btn {
+            width: 200px;
+            height: 200px;
+            border-radius: 50%;
+            border: none;
+            font-family: 'Poppins', sans-serif;
+            font-size: 22px;
+            font-weight: 700;
+            letter-spacing: 0.15em;
+            cursor: pointer;
+            transition: background 0.25s, box-shadow 0.25s, transform 0.1s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .move-btn.enabled {
+            background: linear-gradient(145deg, #38bdf8, #0ea5e9);
+            color: #0f172a;
+            box-shadow: 0 0 40px rgba(56,189,248,0.35), 0 8px 32px rgba(0,0,0,0.4);
+        }
+
+        .move-btn.enabled:hover {
+            box-shadow: 0 0 60px rgba(56,189,248,0.5), 0 8px 32px rgba(0,0,0,0.4);
+            transform: scale(1.03);
+        }
+
+        .move-btn.enabled:active { transform: scale(0.97); }
+
+        .move-btn.disabled {
+            background: #1e293b;
+            color: #475569;
+            cursor: not-allowed;
+            border: 2px solid #334155;
+            box-shadow: none;
+        }
+
+        .move-btn-sub {
+            font-size: 11px;
+            font-weight: 400;
+            letter-spacing: 0.05em;
+            margin-top: 4px;
+            opacity: 0.7;
+            display: block;
+        }
+
+        /* ══════════════════════════════════════
+           PAST DATA PAGE
+        ══════════════════════════════════════ */
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+            padding: 80px 20px;
+            color: #475569;
+            text-align: center;
+        }
+
+        .empty-state svg { opacity: 0.4; }
+
+        .empty-state h2 {
+            margin: 0;
+            font-size: 20px;
+            font-weight: 600;
+            color: #64748b;
+        }
+
+        .empty-state p {
+            margin: 0;
+            font-size: 14px;
+            color: #475569;
+        }
+
+        /* ── Section heading ── */
+        .section-heading {
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: #475569;
+            margin: 0 0 12px;
+        }
+
+        /* ── Data table ── */
+        .table-wrap {
+            overflow-x: auto;
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.07);
+            margin-bottom: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        thead th {
+            background: #1e293b;
+            padding: 12px 16px;
+            text-align: left;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            white-space: nowrap;
+        }
+
+        tbody tr {
+            border-top: 1px solid rgba(255,255,255,0.05);
+            transition: background 0.15s;
+        }
+
+        tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+        tbody td {
+            padding: 11px 16px;
+            color: #cbd5e1;
+            white-space: nowrap;
+        }
+
+        tbody td:first-child { color: #64748b; font-size: 12px; }
+
+        /* ── Action buttons row ── */
+        .action-row {
+            display: flex;
+            gap: 12px;
+            margin-bottom: 32px;
+        }
+
+        .action-btn {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 10px;
+            font-family: 'Poppins', sans-serif;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: background 0.2s, transform 0.1s;
+        }
+
+        .action-btn:active { transform: scale(0.98); }
+
+        .action-btn.graph-btn {
+            background: #38bdf8;
+            color: #0f172a;
+        }
+
+        .action-btn.graph-btn:hover { background: #0ea5e9; }
+
+        .action-btn.download-btn {
+            background: transparent;
+            color: white;
+            border: 1px solid rgba(255,255,255,0.25);
+        }
+
+        .action-btn.download-btn:hover { background: rgba(255,255,255,0.07); }
+
+        /* ── Graph panel ── */
+        .graph-panel {
+            display: none;
+            animation: fadeIn 0.3s ease;
+        }
+
+        .graph-panel.show { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to   { opacity: 1; transform: translateY(0); }
+        }
+
+        .chart-wrap {
+            background: #1e293b;
+            border: 1px solid rgba(255,255,255,0.07);
+            border-radius: 16px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .chart-wrap canvas {
+            max-height: 260px;
+        }
+
+        /* ── Stats table ── */
+        .stats-table-wrap {
+            border-radius: 14px;
+            border: 1px solid rgba(255,255,255,0.07);
+            overflow: hidden;
+            margin-bottom: 40px;
+        }
+
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+
+        .stats-table thead th {
+            background: #1e293b;
+            padding: 10px 16px;
+            font-weight: 600;
+            color: #64748b;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.07em;
+            text-align: center;
+        }
+
+        .stats-table thead th:first-child { text-align: left; }
+
+        .stats-table tbody tr {
+            border-top: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .stats-table tbody tr:hover { background: rgba(255,255,255,0.03); }
+
+        .stats-table tbody td {
+            padding: 10px 16px;
+            color: #cbd5e1;
+            text-align: center;
+        }
+
+        .stats-table tbody td:first-child {
+            text-align: left;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .metric-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+    </style>
+</head>
+<body>
+
+    <!-- ── Header ── -->
+    <div class="header">
+        <a href="index.html" class="logo">PENETRO</a>
+        <p class="logo-sub">High-Speed Soil Measurement</p>
+        <div class="nav-row">
+            <button class="nav-btn active"   id="measure-btn"  onclick="showPage('measure')">Measure</button>
+            <button class="nav-btn inactive" id="pastdata-btn" onclick="showPage('pastdata')">Past Data</button>
+        </div>
+    </div>
+
+    <!-- ══════════════════════════════════
+         MEASURE PAGE
+    ══════════════════════════════════ -->
+    <div class="page show" id="measure-page">
+
+        <div class="measure-grid">
+
+            <!-- Battery card -->
+            <div class="card" id="battery-card">
+                <div class="card-icon">
+                    <svg id="battery-svg" width="44" height="24" viewBox="0 0 44 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="1" y="3" width="37" height="18" rx="3" stroke="#64748b" stroke-width="2"/>
+                        <rect x="38" y="9" width="5" height="6" rx="1.5" fill="#64748b"/>
+                        <rect class="bat-seg" x="4"  y="6" width="7" height="12" rx="1.5" fill="#38bdf8"/>
+                        <rect class="bat-seg" x="13" y="6" width="7" height="12" rx="1.5" fill="#38bdf8"/>
+                        <rect class="bat-seg" x="22" y="6" width="7" height="12" rx="1.5" fill="#38bdf8"/>
+                        <line class="bat-slash" x1="5" y1="19" x2="39" y2="5" stroke="#ef4444" stroke-width="2.5" stroke-linecap="round"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-label">Battery</div>
+                    <div class="card-value" id="battery-value">—</div>
+                </div>
+            </div>
+
+            <!-- Connection card -->
+            <div class="card">
+                <div class="card-icon">
+                    <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <circle cx="18" cy="18" r="16" stroke="#1e3a5f" stroke-width="2"/>
+                        <path id="wifi-outer" d="M6 18 C6 11.4 11.4 6 18 6 C24.6 6 30 11.4 30 18" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                        <path id="wifi-mid"   d="M10 18 C10 13.6 13.6 10 18 10 C22.4 10 26 13.6 26 18" stroke="#64748b" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+                        <circle id="wifi-dot" cx="18" cy="22" r="2.5" fill="#64748b"/>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-label">Connection</div>
+                    <div class="card-value">
+                        <span class="connection-pill" id="conn-pill">
+                            <span class="dot disconnected" id="conn-dot"></span>
+                            <span id="conn-text">Not Connected</span>
+                        </span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Rod state card — full width -->
+            <div class="card full-width">
+                <div class="card-icon">
+                    <svg width="28" height="44" viewBox="0 0 28 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <rect x="12" y="0" width="4" height="36" rx="2" fill="#334155"/>
+                        <path d="M10 36 L14 44 L18 36 Z" fill="#475569"/>
+                        <g id="arrow-down" style="display:none">
+                            <path d="M6 20 L14 28 L22 20" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        </g>
+                        <g id="arrow-up" style="display:none">
+                            <path d="M6 20 L14 12 L22 20" stroke="#facc15" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+                        </g>
+                    </svg>
+                </div>
+                <div>
+                    <div class="card-label">Rod State</div>
+                    <div class="card-value">
+                        <span class="state-badge state-stationary" id="rod-state-badge">Stationary</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Temperature card -->
+            <div class="card">
+                <div class="card-icon">🌡️</div>
+                <div>
+                    <div class="card-label">Temperature</div>
+                    <div class="card-value" id="temp-value">—</div>
+                </div>
+            </div>
+
+            <!-- Soil Moisture card -->
+            <div class="card">
+                <div class="card-icon">💧</div>
+                <div>
+                    <div class="card-label">Soil Moisture</div>
+                    <div class="card-value" id="moisture-value">—</div>
+                </div>
+            </div>
+
+            <!-- Distance card -->
+            <div class="card">
+                <div class="card-icon">📏</div>
+                <div>
+                    <div class="card-label">Distance</div>
+                    <div class="card-value" id="distance-value">—</div>
+                </div>
+            </div>
+
+            <!-- Weight card -->
+            <div class="card">
+                <div class="card-icon">⚖️</div>
+                <div>
+                    <div class="card-label">Force</div>
+                    <div class="card-value" id="weight-value">—</div>
+                </div>
+            </div>
+
+        </div><!-- end .measure-grid -->
+
+        <!-- Connect / Log button -->
+        <div class="connect-wrap">
+            <button class="ble-btn" id="ble-btn">Connect to Penetro</button>
+        </div>
+
+        <!-- MOVE button -->
+        <div class="move-btn-wrap">
+            <button class="move-btn disabled" id="move-btn" disabled>
+                MOVE
+                <span class="move-btn-sub" id="move-sub">Connect Penetro to begin</span>
+            </button>
+        </div>
+
+    </div>
+
+    <!-- ══════════════════════════════════
+         PAST DATA PAGE
+    ══════════════════════════════════ -->
+    <div class="page" id="pastdata-page">
+
+        <!-- Empty state (shown when no data) -->
+        <div class="empty-state" id="empty-state">
+            <svg width="72" height="72" viewBox="0 0 72 72" fill="none" xmlns="http://www.w3.org/2000/svg">
+                <rect x="10" y="10" width="52" height="52" rx="10" stroke="#334155" stroke-width="2.5"/>
+                <line x1="20" y1="27" x2="52" y2="27" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="20" y1="36" x2="44" y2="36" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+                <line x1="20" y1="45" x2="38" y2="45" stroke="#334155" stroke-width="2.5" stroke-linecap="round"/>
+            </svg>
+            <h2>No data to display yet.</h2>
+            <p>Let's Measure!</p>
+        </div>
+
+        <!-- Data content (shown when data exists) -->
+        <div id="data-content" style="display:none">
+
+            <p class="section-heading">Readings</p>
+
+            <div class="table-wrap">
+                <table id="readings-table">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Temp (°C)</th>
+                            <th>Moisture (%)</th>
+                            <th>Distance (mm)</th>
+                            <th>Weight (g)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="readings-tbody">
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Action buttons -->
+            <div class="action-row">
+                <button class="action-btn graph-btn" id="graph-toggle-btn" onclick="toggleGraphs()">
+                    Display Graphs
+                </button>
+                <button class="action-btn download-btn" onclick="downloadCSV()">
+                    Download Data
+                </button>
+            </div>
+
+            <!-- Graph panel -->
+            <div class="graph-panel" id="graph-panel">
+
+                <p class="section-heading">Sensor Trends</p>
+
+                <div class="chart-wrap">
+                    <canvas id="trends-chart"></canvas>
+                </div>
+
+                <p class="section-heading">Statistics</p>
+
+                <div class="stats-table-wrap">
+                    <table class="stats-table">
+                        <thead>
+                            <tr>
+                                <th>Metric</th>
+                                <th>Mean</th>
+                                <th>Min</th>
+                                <th>Max</th>
+                                <th>Std Dev</th>
+                            </tr>
+                        </thead>
+                        <tbody id="stats-tbody">
+                        </tbody>
+                    </table>
+                </div>
+
+            </div><!-- end .graph-panel -->
+
+        </div><!-- end #data-content -->
+
+    </div>
+
+
+    <!-- ══════════════════════════════════
+         SHARED UI LOGIC (non-module)
+    ══════════════════════════════════ -->
+    <script>
+
+        /* ── Page navigation ── */
+        function showPage(page) {
+            document.getElementById("measure-page").classList.remove("show");
+            document.getElementById("pastdata-page").classList.remove("show");
+            document.getElementById("measure-btn").className  = "nav-btn inactive";
+            document.getElementById("pastdata-btn").className = "nav-btn inactive";
+
+            if (page === "measure") {
+                document.getElementById("measure-page").classList.add("show");
+                document.getElementById("measure-btn").className = "nav-btn active";
+            } else {
+                document.getElementById("pastdata-page").classList.add("show");
+                document.getElementById("pastdata-btn").className = "nav-btn active";
+            }
+        }
+
+        /* ── App state ── */
+        const appState = {
+            connected:  false,
+            batteryPct: null,
+            rodState:   "stationary"
+        };
+
+        const ROD_LABELS = {
+            "stationary":           "Stationary",
+            "moving-down":          "Moving Down",
+            "stationary-measuring": "Measuring",
+            "moving-up":            "Moving Up"
+        };
+
+        const ROD_CLASSES = {
+            "stationary":           "state-stationary",
+            "moving-down":          "state-moving-down",
+            "stationary-measuring": "state-stationary-measuring",
+            "moving-up":            "state-moving-up"
+        };
+
+        /* ── UI renderer ── */
+        function updateUI(state) {
+            const { connected, batteryPct, rodState } = state;
+
+            // Battery
+            const segs  = document.querySelectorAll(".bat-seg");
+            const slash = document.querySelector(".bat-slash");
+
+            if (connected && batteryPct !== null) {
+                const segCount = batteryPct >= 75 ? 3 : batteryPct >= 40 ? 2 : 1;
+                segs.forEach((seg, i) => {
+                    seg.style.display = i < segCount ? "block" : "none";
+                    seg.setAttribute("fill", batteryPct <= 20 ? "#f87171" : "#38bdf8");
+                });
+                slash.style.display = "none";
+                document.querySelectorAll("#battery-svg rect, #battery-svg line").forEach(el => {
+                    if (el.tagName === "rect" && !el.classList.contains("bat-seg"))
+                        el.setAttribute("stroke", "#38bdf8");
+                });
+                document.querySelector("#battery-svg rect:nth-child(2)").setAttribute("fill", "#38bdf8");
+                document.getElementById("battery-value").textContent = batteryPct + "%";
+            } else {
+                segs.forEach(seg => seg.style.display = "none");
+                slash.style.display = "block";
+                document.getElementById("battery-value").textContent = "—";
+            }
+
+            // Connection
+            const dot  = document.getElementById("conn-dot");
+            const text = document.getElementById("conn-text");
+            const wifiArcs = ["wifi-outer", "wifi-mid", "wifi-dot"];
+
+            if (connected) {
+                dot.className    = "dot connected";
+                text.textContent = "Penetro Connected";
+                wifiArcs.forEach(id => document.getElementById(id).setAttribute("stroke", "#4ade80"));
+                document.getElementById("wifi-dot").setAttribute("fill", "#4ade80");
+            } else {
+                dot.className    = "dot disconnected";
+                text.textContent = "Penetro Not Connected";
+                wifiArcs.forEach(id => document.getElementById(id).setAttribute("stroke", "#64748b"));
+                document.getElementById("wifi-dot").setAttribute("fill", "#64748b");
+            }
+
+            // Rod state badge
+            const badge = document.getElementById("rod-state-badge");
+            badge.textContent = ROD_LABELS[rodState] || "Unknown";
+            badge.className   = "state-badge " + (ROD_CLASSES[rodState] || "state-stationary");
+
+            document.getElementById("arrow-down").style.display =
+                rodState === "moving-down" ? "block" : "none";
+            document.getElementById("arrow-up").style.display   =
+                rodState === "moving-up"   ? "block" : "none";
+
+            // MOVE button logic
+            const btn = document.getElementById("move-btn");
+            const sub = document.getElementById("move-sub");
+            const inMotion = rodState === "moving-down" || rodState === "moving-up";
+
+            if (!connected) {
+                btn.className   = "move-btn disabled";
+                btn.disabled    = true;
+                sub.textContent = "Connect Penetro to begin";
+            } else if (inMotion) {
+                btn.className   = "move-btn disabled";
+                btn.disabled    = true;
+                sub.textContent = "Busy…";
+            } else if (rodState === "stationary") {
+                btn.className   = "move-btn enabled";
+                btn.disabled    = false;
+                sub.textContent = "Tap to lower rod";
+            } else if (rodState === "stationary-measuring") {
+                btn.className   = "move-btn enabled";
+                btn.disabled    = false;
+                sub.textContent = "Tap to raise rod";
+            }
+        }
+
+        // Initial render
+        updateUI(appState);
+
+        /* ══════════════════════════════════════
+           PAST DATA — shared state
+        ══════════════════════════════════════ */
+
+        let allReadings  = [];   // live array from Firestore
+        let chartInst    = null; // Chart.js instance
+        let graphsShown  = false;
+
+        /* ── Format a Date for table display ── */
+        function fmtDate(d) {
+            if (!d) return "—";
+            return d.toLocaleString("en-ZA", {
+                day:    "2-digit",
+                month:  "short",
+                year:   "numeric",
+                hour:   "2-digit",
+                minute: "2-digit",
+                second: "2-digit"
+            });
+        }
+
+        /* ── Render table rows ── */
+        function renderTable(readings) {
+            const tbody = document.getElementById("readings-tbody");
+            tbody.innerHTML = "";
+
+            // Show newest first in the table
+            [...readings].reverse().forEach(r => {
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>${fmtDate(r.timestamp)}</td>
+                    <td>${r.temperature != null ? r.temperature.toFixed(1) : "—"}</td>
+                    <td>${r.moisture    != null ? r.moisture               : "—"}</td>
+                    <td>${r.distance    != null ? r.distance.toFixed(1)    : "—"}</td>
+                    <td>${r.weight      != null ? r.weight.toFixed(1)      : "—"}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* ── Compute stats for one numeric array ── */
+        function computeStats(arr) {
+            const valid = arr.filter(v => v != null && !isNaN(v));
+            if (!valid.length) return { mean: "—", min: "—", max: "—", std: "—" };
+
+            const mean = valid.reduce((s, v) => s + v, 0) / valid.length;
+            const min  = Math.min(...valid);
+            const max  = Math.max(...valid);
+            const variance = valid.reduce((s, v) => s + (v - mean) ** 2, 0) / valid.length;
+            const std  = Math.sqrt(variance);
+
+            return {
+                mean: mean.toFixed(2),
+                min:  min.toFixed(2),
+                max:  max.toFixed(2),
+                std:  std.toFixed(2)
+            };
+        }
+
+        /* ── Render stats table ── */
+        function renderStats(readings) {
+            const metrics = [
+                { key: "temperature", label: "Temperature (°C)", color: "#f87171" },
+                { key: "moisture",    label: "Moisture (%)",      color: "#38bdf8" },
+                { key: "weight",      label: "Weight (g)",        color: "#a78bfa" }
+            ];
+
+            const tbody = document.getElementById("stats-tbody");
+            tbody.innerHTML = "";
+
+            metrics.forEach(m => {
+                const vals  = readings.map(r => r[m.key]);
+                const stats = computeStats(vals);
+                const tr = document.createElement("tr");
+                tr.innerHTML = `
+                    <td>
+                        <span class="metric-dot" style="background:${m.color}"></span>
+                        ${m.label}
+                    </td>
+                    <td>${stats.mean}</td>
+                    <td>${stats.min}</td>
+                    <td>${stats.max}</td>
+                    <td>${stats.std}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        /* ── Build / update Chart.js chart ── */
+        function renderChart(readings) {
+            const labels = readings.map(r => r.timestamp
+                ? r.timestamp.toLocaleTimeString("en-ZA", { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+                : "—"
+            );
+
+            const datasets = [
+                {
+                    label:           "Temperature (°C)",
+                    data:            readings.map(r => r.temperature),
+                    borderColor:     "#f87171",
+                    backgroundColor: "rgba(248,113,113,0.12)",
+                    tension:         0.35,
+                    pointRadius:     4,
+                    pointHoverRadius: 6,
+                    fill:            true,
+                    yAxisID:         "y"
+                },
+                {
+                    label:           "Moisture (%)",
+                    data:            readings.map(r => r.moisture),
+                    borderColor:     "#38bdf8",
+                    backgroundColor: "rgba(56,189,248,0.10)",
+                    tension:         0.35,
+                    pointRadius:     4,
+                    pointHoverRadius: 6,
+                    fill:            true,
+                    yAxisID:         "y"
+                },
+                {
+                    label:           "Weight (g)",
+                    data:            readings.map(r => r.weight),
+                    borderColor:     "#a78bfa",
+                    backgroundColor: "rgba(167,139,250,0.10)",
+                    tension:         0.35,
+                    pointRadius:     4,
+                    pointHoverRadius: 6,
+                    fill:            true,
+                    yAxisID:         "y"
+                }
+            ];
+
+            if (chartInst) {
+                // Update existing chart in-place
+                chartInst.data.labels   = labels;
+                chartInst.data.datasets.forEach((ds, i) => { ds.data = datasets[i].data; });
+                chartInst.update();
+                return;
+            }
+
+            // Create new chart
+            chartInst = new Chart(
+                document.getElementById("trends-chart"),
+                {
+                    type: "line",
+                    data: { labels, datasets },
+                    options: {
+                        responsive:          true,
+                        maintainAspectRatio: true,
+                        interaction: { mode: "index", intersect: false },
+                        plugins: {
+                            legend: {
+                                labels: {
+                                    color:    "#94a3b8",
+                                    font:     { family: "Poppins", size: 12 },
+                                    boxWidth: 12,
+                                    padding:  16
+                                }
+                            },
+                            tooltip: {
+                                backgroundColor: "#1e293b",
+                                borderColor:     "rgba(255,255,255,0.1)",
+                                borderWidth:     1,
+                                titleColor:      "#94a3b8",
+                                bodyColor:       "#e2e8f0",
+                                padding:         10
+                            }
+                        },
+                        scales: {
+                            x: {
+                                ticks:  { color: "#475569", font: { family: "Poppins", size: 11 }, maxRotation: 45 },
+                                grid:   { color: "rgba(255,255,255,0.04)" }
+                            },
+                            y: {
+                                ticks:  { color: "#475569", font: { family: "Poppins", size: 11 } },
+                                grid:   { color: "rgba(255,255,255,0.04)" }
+                            }
+                        }
+                    }
+                }
+            );
+        }
+
+        /* ── Master render — called every time Firestore fires ── */
+        function renderPastData(readings) {
+            allReadings = readings;
+
+            const empty   = document.getElementById("empty-state");
+            const content = document.getElementById("data-content");
+
+            if (!readings.length) {
+                empty.style.display   = "flex";
+                content.style.display = "none";
+                return;
+            }
+
+            empty.style.display   = "none";
+            content.style.display = "block";
+
+            renderTable(readings);
+
+            // If graphs are already visible, refresh them live
+            if (graphsShown) {
+                renderChart(readings);
+                renderStats(readings);
+            }
+        }
+
+        /* ── Graph toggle ── */
+        function toggleGraphs() {
+            const panel = document.getElementById("graph-panel");
+            const btn   = document.getElementById("graph-toggle-btn");
+
+            graphsShown = !graphsShown;
+
+            if (graphsShown) {
+                panel.classList.add("show");
+                btn.textContent = "Hide Graphs";
+                renderChart(allReadings);
+                renderStats(allReadings);
+            } else {
+                panel.classList.remove("show");
+                btn.textContent = "Display Graphs";
+            }
+        }
+
+        /* ── CSV download ── */
+        function downloadCSV() {
+            if (!allReadings.length) return;
+
+            const header = ["Timestamp", "Temperature (°C)", "Moisture (%)", "Distance (mm)", "Weight (g)"];
+            const rows   = allReadings.map(r => [
+                r.timestamp ? r.timestamp.toISOString() : "",
+                r.temperature != null ? r.temperature : "",
+                r.moisture    != null ? r.moisture    : "",
+                r.distance    != null ? r.distance    : "",
+                r.weight      != null ? r.weight      : ""
+            ]);
+
+            const csv  = [header, ...rows].map(row => row.join(",")).join("\n");
+            const blob = new Blob([csv], { type: "text/csv" });
+            const url  = URL.createObjectURL(blob);
+
+            const a    = document.createElement("a");
+            a.href     = url;
+            a.download = "penetro_readings_" + new Date().toISOString().slice(0, 10) + ".csv";
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+    </script>
+
+    <!-- ══════════════════════════════════
+         BLE + AUTH + FIRESTORE (module)
+    ══════════════════════════════════ -->
+    <script type="module">
+
+        import { auth, onAuthStateChanged, logReading, subscribeReadings } from "./app.js";
+
+        /* ── Auth guard + start Firestore listener ── */
+        onAuthStateChanged(auth, (user) => {
+            if (!user) {
+                window.location.href = "index.html";
+                return;
+            }
+            // Real-time listener — fires immediately with existing data,
+            // then again whenever a new reading is logged
+            subscribeReadings((readings) => {
+                renderPastData(readings);
+            });
+        });
+
+        /* ── BLE UUIDs — must match Arduino exactly ── */
+        const SERVICE_UUID     = "12345678-1234-1234-1234-123456789abc";
+        const SENSOR_CHAR_UUID = "abcd1234-ab12-ab12-ab12-abcdef123456"; // notify
+        const CMD_CHAR_UUID    = "abcd1234-ab12-ab12-ab12-abcdef123457"; // write
+
+        let cmdChar       = null;
+        let latestReading = null;
+
+        /* ── BLE / Log button ── */
+        document.getElementById("ble-btn").addEventListener("click", async () => {
+
+            const bleBtn = document.getElementById("ble-btn");
+
+            // Log Reading tap
+            if (bleBtn.dataset.mode === "log") {
+                if (!latestReading) return;
+                try {
+                    await logReading(latestReading);
+                    bleBtn.textContent = "Saved ✓";
+                    setTimeout(() => { bleBtn.textContent = "Log Reading"; }, 1500);
+                } catch (err) {
+                    alert("Failed to save: " + err.message);
+                }
+                return;
+            }
+
+            // Connect tap
+            try {
+                const device = await navigator.bluetooth.requestDevice({
+                    filters: [{ name: "Penetro" }],
+                    optionalServices: [SERVICE_UUID]
+                });
+
+                const server  = await device.gatt.connect();
+                const service = await server.getPrimaryService(SERVICE_UUID);
+
+                const sensorChar = await service.getCharacteristic(SENSOR_CHAR_UUID);
+                await sensorChar.startNotifications();
+                sensorChar.addEventListener("characteristicvaluechanged", onSensorData);
+
+                cmdChar = await service.getCharacteristic(CMD_CHAR_UUID);
+
+                device.addEventListener("gattserverdisconnected", () => {
+                    cmdChar = null;
+                    latestReading = null;
+                    appState.connected  = false;
+                    appState.rodState   = "stationary";
+                    appState.batteryPct = null;
+                    updateUI(appState);
+
+                    ["temp-value","distance-value","moisture-value","weight-value"]
+                        .forEach(id => document.getElementById(id).textContent = "—");
+
+                    bleBtn.textContent  = "Connect to Penetro";
+                    bleBtn.dataset.mode = "connect";
+                    bleBtn.disabled     = false;
+                });
+
+                bleBtn.textContent  = "Log Reading";
+                bleBtn.dataset.mode = "log";
+                bleBtn.disabled     = false;
+
+                appState.connected = true;
+                updateUI(appState);
+
+            } catch (err) {
+                alert("Connection failed: " + err.message);
+            }
+        });
+
+        /* ── Sensor data handler ── */
+        function onSensorData(event) {
+            const raw   = new TextDecoder().decode(event.target.value);
+            const parts = raw.split(",");
+            if (parts.length < 5) return;
+
+            const [temp, distance, moisture, weight, state, battery] = parts;
+
+            document.getElementById("temp-value").textContent     = parseFloat(temp).toFixed(1)     + " °C";
+            document.getElementById("distance-value").textContent = parseFloat(distance).toFixed(1) + " mm";
+            document.getElementById("moisture-value").textContent = parseInt(moisture)               + " %";
+            document.getElementById("weight-value").textContent   = parseFloat(weight).toFixed(1)   + " g";
+
+            appState.connected  = true;
+            appState.rodState   = state.trim();
+            appState.batteryPct = battery !== undefined ? parseInt(battery) : null;
+            updateUI(appState);
+
+            latestReading = {
+                temperature : parseFloat(temp),
+                distance    : parseFloat(distance),
+                moisture    : parseInt(moisture),
+                weight      : parseFloat(weight)
+            };
+        }
+
+        /* ── MOVE button ── */
+        document.getElementById("move-btn").addEventListener("click", async () => {
+            if (!cmdChar) return;
+            try {
+                await cmdChar.writeValue(new TextEncoder().encode("MOVE"));
+            } catch (err) {
+                console.error("MOVE write failed:", err);
+                alert("Failed to send command: " + err.message);
+            }
+        });
+
+    </script>
+
+</body>
+</html>

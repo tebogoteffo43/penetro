@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Penetrometer Dashboard</title>
+
+    <link rel="stylesheet" href="style.css">
+
+    <!-- Poppins (existing) + Bebas Neue (logo) -->
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Poppins:wght@300;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        .logo {
+            display: block;
+            font-family: 'Bebas Neue', sans-serif;
+            font-size: 56px;
+            letter-spacing: 6px;
+            color: white;
+            text-decoration: none;
+            line-height: 1;
+            margin-bottom: 8px;
+
+            /* Subtle sky-blue glow to tie into the accent colour */
+            text-shadow:
+                0 0 30px rgba(56, 189, 248, 0.4),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+
+            transition: text-shadow 0.25s, opacity 0.25s;
+        }
+
+        .logo:hover {
+            text-shadow:
+                0 0 50px rgba(56, 189, 248, 0.7),
+                0 2px 4px rgba(0, 0, 0, 0.5);
+            opacity: 0.9;
+        }
+
+        .logo-sub {
+            font-size: 11px;
+            letter-spacing: 3px;
+            color: #38bdf8;
+            text-transform: uppercase;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 500;
+            margin-bottom: 36px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+
+        <!-- Logo -->
+        <a href="index.html" class="logo">PENETRO</a>
+        <p class="logo-sub">High-Speed Soil Measurement</p>
+
+        <div class="form">
+
+            <input 
+                type="email" 
+                placeholder="Email" 
+                class="input-field"
+                id="email"
+            >
+
+            <input 
+                type="password" 
+                placeholder="Password" 
+                class="input-field"
+                id="password"
+            >
+
+            <p id="error-message"></p>
+
+            <button class="btn primary">Sign In</button>
+
+            <button class="btn secondary" onclick="window.location.href='signup.html'">
+                Create an Account
+            </button>
+
+        </div>
+
+    </div>
+
+    <script type="module">
+
+        import { signIn } from "./app.js";
+
+        document.querySelector(".btn.primary").addEventListener("click", async () => {
+
+            const email = document.getElementById("email").value;
+            const password = document.getElementById("password").value;
+            const errorMessage = document.getElementById("error-message");
+
+            if (email.trim() === "" || password.trim() === "") {
+                errorMessage.textContent = "Please enter both email and password.";
+                return;
+            }
+
+            try {
+                await signIn(email, password);
+                window.location.href = "dashboard.html";
+            } catch (error) {
+                errorMessage.textContent = "Incorrect email or password.";
+            }
+
+        });
+
+    </script>
+
+</body>
+</html>
